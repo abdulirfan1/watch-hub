@@ -10,10 +10,34 @@ export { watches };
 export const watchSummaries: WatchSummary[] = watches.map(toWatchSummary);
 
 const fuseIndex = new Fuse(watchSummaries, {
-  keys: ["brand", "model", "reference", "nickname", "tags"],
+  keys: [
+    "brand", "model", "reference", "nickname", "tags",
+    {
+      name: "identity",
+      weight: 0.5,
+      getFn: ({ brand, model, reference }) => [
+        `${brand} ${model}`,
+        `${brand} ${reference}`,
+        `${model} ${reference}`,
+        `${brand} ${model} ${reference}`,
+      ],
+    },
+  ],
   threshold: 0.35,
   includeScore: true,
 });
+
+function referenceKey(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+const exactReferences = new Map<string, WatchSummary[]>();
+for (const watch of watchSummaries) {
+  const key = referenceKey(watch.reference);
+  const matches = exactReferences.get(key) ?? [];
+  matches.push(watch);
+  exactReferences.set(key, matches);
+}
 
 /**
  * Returns a deduplicated brand list with reference counts, sorted alphabetically.
@@ -141,5 +165,17 @@ export function getVariants(
 export function searchWatches(query: string): WatchSummary[] {
   const normalized = normalizeQuery(query);
   if (!normalized) return [];
-  return fuseIndex.search(normalized).map((r) => r.item);
+  const exact = [...(exactReferences.get(referenceKey(normalized)) ?? [])]
+    .sort((a, b) => Number(a.isVariant) - Number(b.isVariant));
+  const exactIds = new Set(exact.map((watch) => watch.id));
+  const fuzzy = fuseIndex.search(normalized)
+    .map((result) => result.item)
+    .filter((watch) => !exactIds.has(watch.id));
+
+  return [...exact, ...fuzzy];
+}
+
+/** Returns only entries explicitly classified with the given tag. */
+export function getByTag(tag: string): WatchSummary[] {
+  return watchSummaries.filter((watch) => watch.tags.includes(tag));
 }

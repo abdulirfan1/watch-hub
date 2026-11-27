@@ -10,7 +10,7 @@ import { NotFound } from "./components/NotFound";
 
 export default function App() {
   return (
-    <BrowserRouter basename="/watch-hub">
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />

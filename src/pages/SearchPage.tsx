@@ -1,67 +1,55 @@
-import { useSearchParams } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Search } from "lucide-react";
+import { SearchField } from "../components/SearchBar";
+import { PageHeader } from "../components/PageHeader";
 import { WatchCard } from "../components/WatchCard";
 import { useSearch } from "../hooks/useSearch";
 
 export default function SearchPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialQuery = searchParams.get("q") ?? "";
-  const [query, setQuery] = useState(initialQuery);
-  const results = useSearch(query);
+  const [params, setParams] = useSearchParams();
+  const query = params.get("q") ?? "";
+  const tag = params.get("tag")?.trim();
+  const hasSearch = Boolean(query.trim() || tag);
+  const { results, isPending } = useSearch(query, tag);
+  const count = `${results.length.toLocaleString()} ${results.length === 1 ? "result" : "results"}`;
 
-  // Sync query param when user types
-  useEffect(() => {
-    if (query.trim()) {
-      setSearchParams({ q: query.trim() }, { replace: true });
-    } else {
-      setSearchParams({}, { replace: true });
-    }
-  }, [query, setSearchParams]);
+  function updateQuery(value: string) {
+    const next = new URLSearchParams(params);
+    if (value) next.set("q", value);
+    else next.delete("q");
+    setParams(next, { replace: true });
+  }
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
-      <div className="mb-8">
-        <div className="max-w-2xl">
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by brand, model, or reference…"
-            autoFocus
-            className="w-full px-4 py-3.5 border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors"
-          />
-        </div>
-        {query.trim() && (
-          <p className="mt-3 text-sm text-stone-400">
-            {results.length === 0
-              ? "No results found"
-              : `${results.length} result${results.length !== 1 ? "s" : ""}`}
-          </p>
+    <div className="shell interior search-page">
+      <PageHeader title={tag ? (tag === "gmt" ? "GMT watches" : `${tag[0].toUpperCase()}${tag.slice(1)} watches`) : "Search references"} />
+      <div className="catalog-search">
+        <SearchField query={query} onQueryChange={updateQuery}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (query !== query.trim()) updateQuery(query.trim());
+          }} />
+      </div>
+      <div className="result-summary">
+        <p role="status" aria-atomic="true">{hasSearch && !isPending ? count : ""}</p>
+        {tag && <Link className="text-link" to={query ? `/search?${new URLSearchParams({ q: query })}` : "/search"}>Clear category</Link>}
+      </div>
+      <div aria-busy={isPending}>
+        {hasSearch && (results.length > 0 || isPending) ? (
+          <div className="watch-grid">
+            {results.map((watch) => <WatchCard key={watch.id} watch={watch} />)}
+          </div>
+        ) : (
+          <div className="empty-state">
+            <Search size={26} strokeWidth={1.5} aria-hidden />
+            <h2>{hasSearch ? "No matching watches" : "Find a watch by reference"}</h2>
+            <p>{hasSearch && query.trim()
+              ? `No results for “${query.trim()}”. Try a brand, model, or a different reference number.`
+              : "Search by brand, model, nickname, or reference number."}</p>
+            <Link to="/brands" className="text-link">Browse brands</Link>
+          </div>
         )}
       </div>
-
-      {query.trim() && results.length === 0 ? (
-        <div className="text-center py-16">
-          <p className="text-stone-400 text-lg">No watches found for "{query}"</p>
-          <p className="mt-2 text-sm text-stone-400">
-            Try searching by brand name, model, or reference number.
-          </p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {results.map((watch) => (
-            <WatchCard key={watch.id} watch={watch} />
-          ))}
-        </div>
-      )}
-
-      {!query.trim() && (
-        <div className="text-center py-16">
-          <p className="text-stone-400">
-            Start typing to search watches by brand, model, or reference.
-          </p>
-        </div>
-      )}
     </div>
   );
 }

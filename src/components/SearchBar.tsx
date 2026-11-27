@@ -1,74 +1,151 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
-import { searchWatches } from "../data";
-import { WatchCard } from "./WatchCard";
+import { ArrowUpRight, Search, X } from "lucide-react";
+import type { WatchSummary } from "../types";
+import { getWatchPath } from "../utils/watchUtils";
 
-interface SearchBarProps {
-  initialValue?: string;
-  /** If true, show inline results below the input (home page mode) */
-  inline?: boolean;
+interface SearchFieldProps {
+  query: string;
+  onQueryChange: (value: string) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  suggestions?: WatchSummary[];
 }
 
-export function SearchBar({ initialValue = "", inline = false }: SearchBarProps) {
-  const [query, setQuery] = useState(initialValue);
-  const [results, setResults] = useState<ReturnType<typeof searchWatches>>([]);
-  const [showResults, setShowResults] = useState(false);
+export function SearchField({
+  query, onQueryChange, onSubmit, suggestions,
+}: SearchFieldProps) {
+  const inputId = useId();
+  const listId = `${inputId}-matches`;
+  const inputLabel = "Search by brand, model, or reference number";
+  const [expanded, setExpanded] = useState(false);
+  const [activeId, setActiveId] = useState<string>();
+  const listRef = useRef<HTMLUListElement>(null);
   const navigate = useNavigate();
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const open = expanded && Boolean(suggestions?.length);
+  const activeIndex = suggestions?.findIndex((watch) => watch.id === activeId) ?? -1;
 
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
+    const list = listRef.current;
+    const option = list?.children.item(activeIndex);
+    if (!list || !option) return;
+    const bounds = list.getBoundingClientRect();
+    const row = option.getBoundingClientRect();
+    if (row.top < bounds.top) list.scrollTop -= bounds.top - row.top;
+    else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
+  }, [activeIndex, open]);
 
-    if (!query.trim()) {
-      setResults([]);
-      setShowResults(false);
+  function choose(watch: WatchSummary) {
+    setExpanded(false);
+    setActiveId(undefined);
+    navigate(getWatchPath(watch));
+  }
+
+  function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Escape" && expanded) {
+      event.preventDefault();
+      setExpanded(false);
+      setActiveId(undefined);
+    }
+    if (!suggestions?.length || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
+
+    event.preventDefault();
+    setExpanded(true);
+    const direction = event.key === "ArrowDown" ? 1 : -1;
+    const nextIndex = !open || activeIndex < 0
+      ? (direction === 1 ? 0 : suggestions.length - 1)
+      : (activeIndex + direction + suggestions.length) % suggestions.length;
+
+    setActiveId(suggestions[nextIndex].id);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    if (open && suggestions && activeIndex >= 0) {
+      event.preventDefault();
+      choose(suggestions[activeIndex]);
       return;
     }
-
-    debounceRef.current = setTimeout(() => {
-      const found = searchWatches(query);
-      setResults(found);
-      setShowResults(inline && found.length > 0);
-    }, 250);
-
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [query, inline]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (query.trim()) {
-      navigate(`/search?q=${encodeURIComponent(query.trim())}`);
-    }
-  };
+    setExpanded(false);
+    setActiveId(undefined);
+    onSubmit(event);
+  }
 
   return (
-    <div className="relative w-full">
-      <form onSubmit={handleSubmit}>
-        <div className="relative">
-          <Search
-            size={18}
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400"
-          />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by brand, model, or reference…"
-            className="w-full pl-11 pr-4 py-3.5 border border-stone-300 rounded-lg text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-green-800 focus:ring-1 focus:ring-green-800 transition-colors text-sm sm:text-base"
-          />
-        </div>
-      </form>
-
-      {inline && showResults && results.length > 0 && (
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {results.slice(0, 6).map((watch) => (
-            <WatchCard key={watch.id} watch={watch} />
+    <form className="search-form" role="search" onSubmit={submit}>
+      <div className="search-field">
+        <Search size={20} className="search-icon" aria-hidden />
+        <label className="sr-only" htmlFor={inputId}>{inputLabel}</label>
+        <input
+          id={inputId}
+          type={suggestions ? "text" : "search"}
+          role={suggestions ? "combobox" : undefined}
+          aria-autocomplete={suggestions ? "list" : undefined}
+          aria-expanded={suggestions ? open : undefined}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
+          value={query}
+          placeholder="Brand, model, or ref."
+          autoComplete="off"
+          enterKeyHint="search"
+          onKeyDown={handleKeys}
+          onFocus={() => setExpanded(true)}
+          onClick={() => setExpanded(true)}
+          onBlur={() => {
+            setExpanded(false);
+            setActiveId(undefined);
+          }}
+          onChange={(event) => {
+            onQueryChange(event.target.value);
+            setExpanded(true);
+            setActiveId(undefined);
+          }}
+        />
+        {query && (
+          <button type="button" className="search-clear" aria-label="Clear search"
+            onClick={() => {
+              onQueryChange("");
+              document.getElementById(inputId)?.focus();
+            }}>
+            <X size={17} aria-hidden />
+          </button>
+        )}
+        <button className="search-submit" type="submit">Search</button>
+      </div>
+      {open && suggestions && (
+        <ul ref={listRef} className="search-suggestions" id={listId} role="listbox" aria-label="Matching references">
+          {suggestions.map((watch, index) => (
+            <li
+              key={watch.id}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === activeIndex}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => choose(watch)}
+            >
+              <span className="suggestion-name">
+                {watch.brand} {watch.model}
+                {(watch.variant ?? watch.nickname) && <small>{watch.variant ?? watch.nickname}</small>}
+              </span>
+              <span className="suggestion-ref">{watch.reference}</span>
+              <ArrowUpRight size={15} aria-hidden />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </form>
+  );
+}
+
+export function SearchBar({ findSuggestions }: {
+  findSuggestions?: (query: string) => WatchSummary[];
+}) {
+  const [query, setQuery] = useState("");
+  const navigate = useNavigate();
+  const suggestions = findSuggestions?.(query);
+
+  return (
+    <SearchField query={query} onQueryChange={setQuery} suggestions={suggestions} onSubmit={(event) => {
+      event.preventDefault();
+      if (query.trim()) navigate(`/search?${new URLSearchParams({ q: query.trim() })}`);
+    }} />
   );
 }

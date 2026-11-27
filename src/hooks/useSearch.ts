@@ -1,31 +1,13 @@
-import { useState, useEffect, useRef } from "react";
-import type { WatchSummary } from "../types";
-import { searchWatches } from "../data";
+import { useDeferredValue, useMemo } from "react";
+import { getByTag, searchWatches } from "../data";
 
-/**
- * Debounced search hook. Returns results as WatchSummary[].
- * Normalizes the query internally via searchWatches → normalizeQuery.
- */
-export function useSearch(query: string, debounceMs = 250): WatchSummary[] {
-  const [results, setResults] = useState<WatchSummary[]>([]);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+export function useSearch(query: string, tag?: string) {
+  const deferredQuery = useDeferredValue(query);
+  const results = useMemo(() => {
+    if (!deferredQuery.trim()) return tag ? getByTag(tag) : [];
+    const matches = searchWatches(deferredQuery);
+    return tag ? matches.filter((watch) => watch.tags.includes(tag)) : matches;
+  }, [deferredQuery, tag]);
 
-  useEffect(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-
-    if (!query.trim()) {
-      setResults([]);
-      return;
-    }
-
-    timerRef.current = setTimeout(() => {
-      setResults(searchWatches(query));
-    }, debounceMs);
-
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [query, debounceMs]);
-
-  return results;
+  return { results, isPending: deferredQuery !== query };
 }

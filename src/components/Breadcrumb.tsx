@@ -6,27 +6,14 @@ interface Crumb {
   to?: string;
 }
 
-interface BreadcrumbProps {
-  crumbs: Crumb[];
-}
-
-export function Breadcrumb({ crumbs }: BreadcrumbProps) {
+export function Breadcrumb({ crumbs }: { crumbs: Crumb[] }) {
   return (
-    <nav aria-label="Breadcrumb">
-      <ol className="flex flex-wrap items-center gap-1 text-sm text-stone-400">
+    <nav className="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
         {crumbs.map((crumb, i) => (
-          <li key={i} className="flex items-center gap-1">
-            {i > 0 && <ChevronRight size={14} className="text-stone-300" />}
-            {crumb.to ? (
-              <Link
-                to={crumb.to}
-                className="hover:text-stone-700 transition-colors"
-              >
-                {crumb.label}
-              </Link>
-            ) : (
-              <span className="text-stone-600">{crumb.label}</span>
-            )}
+          <li key={crumb.to ?? crumb.label}>
+            {i > 0 && <ChevronRight size={14} aria-hidden />}
+            {crumb.to ? <Link to={crumb.to}>{crumb.label}</Link> : <span aria-current="page">{crumb.label}</span>}
           </li>
         ))}
       </ol>

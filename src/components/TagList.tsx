@@ -1,19 +1,12 @@
-interface TagListProps {
-  tags: string[];
-}
+import { Link } from "react-router-dom";
 
-export function TagList({ tags }: TagListProps) {
+export function TagList({ tags }: { tags: string[] }) {
   if (tags.length === 0) return null;
 
   return (
-    <ul className="flex flex-wrap gap-1" aria-label="Tags">
+    <ul className="tag-list" aria-label="Tags">
       {tags.map((tag) => (
-        <li
-          key={tag}
-          className="px-2 py-0.5 text-xs bg-stone-100 text-stone-500 rounded-full"
-        >
-          {tag}
-        </li>
+        <li key={tag}><Link to={`/search?${new URLSearchParams({ tag })}`}>{tag}</Link></li>
       ))}
     </ul>
   );

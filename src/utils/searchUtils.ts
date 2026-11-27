@@ -7,7 +7,7 @@ export function normalizeQuery(raw: string): string {
   return raw
     .trim()
     .toLowerCase()
-    .replace(/\b(ref\.?|reference|#)\b/gi, "")
+    .replace(/\b(?:reference|ref)\b\.?|#/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -1,51 +1,43 @@
 import { Link } from "react-router-dom";
+import { ArrowUpRight } from "lucide-react";
 import type { WatchSummary } from "../types";
-import { getWatchPath, getProductionLabel } from "../utils/watchUtils";
+import { getWatchPath } from "../utils/watchUtils";
+import { WatchVisual } from "./WatchVisual";
+import { ProductionStatus } from "./ProductionStatus";
 
 interface WatchCardProps {
   watch: WatchSummary;
+  heading?: "h2" | "h3";
 }
 
-export function WatchCard({ watch }: WatchCardProps) {
-  const path = getWatchPath(watch);
-  const productionLabel = getProductionLabel(watch);
-
+export function WatchCard({ watch, heading: Heading = "h2" }: WatchCardProps) {
   return (
-    <Link
-      to={path}
-      className="group flex flex-col border border-stone-200 rounded-lg overflow-hidden hover:border-stone-400 hover:shadow-md transition-all bg-amber-50"
-    >
-      {/* Accent bar */}
-      <div className="h-0.5 bg-green-800 opacity-0 group-hover:opacity-100 transition-opacity" />
-
-      <div className="p-5 flex flex-col flex-1">
-        <div className="space-y-0.5">
-          <p className="text-xs text-stone-400 font-medium tracking-widest uppercase">
-            {watch.brand}
-          </p>
-          <h3 className="font-semibold text-stone-900 group-hover:text-green-900 transition-colors">
-            {watch.model}
-          </h3>
-          <p className="text-base font-mono font-semibold text-stone-700">
-            {watch.reference}
-          </p>
-          {watch.nickname && (
-            <p className="text-sm text-stone-400 italic">"{watch.nickname}"</p>
-          )}
-          {watch.variant && (
-            <p className="text-sm text-stone-500">{watch.variant}</p>
-          )}
+    <Link to={getWatchPath(watch)} className="watch-card">
+      <WatchVisual watch={watch} />
+      <div className="watch-card-body">
+        <div className="watch-card-top">
+          <p className="eyebrow">{watch.brand}</p>
+          <ArrowUpRight size={17} aria-hidden />
         </div>
-
-        <div className="mt-auto pt-4 flex items-center justify-between text-xs text-stone-400">
-          <div className="flex items-center gap-2">
-            {watch.caseSize && <span>{watch.caseSize}</span>}
-            {watch.caseSize && watch.dialColor && (
-              <span className="text-stone-300">·</span>
-            )}
-            {watch.dialColor && <span>{watch.dialColor}</span>}
+        <Heading>{watch.model}</Heading>
+        <p className="watch-card-ref">{watch.reference}</p>
+        {(watch.nickname || watch.variant) && (
+          <p className="watch-card-name">
+            {[watch.nickname ? `“${watch.nickname}”` : null, watch.variant].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        <div className="watch-card-bottom">
+          {(watch.caseSize || watch.dialColor) && (
+            <p className="watch-card-specs">
+              {watch.caseSize && <span className="technical">{watch.caseSize}</span>}
+              {watch.caseSize && watch.dialColor && <span aria-hidden="true"> · </span>}
+              {watch.dialColor && <span>{watch.dialColor}</span>}
+            </p>
+          )}
+          <div className="watch-card-production">
+            <ProductionStatus discontinued={watch.discontinued} />
+            <span className="technical">{watch.productionYears}</span>
           </div>
-          <span>{productionLabel}</span>
         </div>
       </div>
     </Link>

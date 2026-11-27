@@ -2,8 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Find watch references, technical specifications, historical retail prices, and marketplace links with Watch Hub." />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      let watchHubTheme;
+      try {
+        watchHubTheme = localStorage.getItem("watch-hub-theme");
+      } catch {}
+      if (watchHubTheme === "light" || watchHubTheme === "dark") {
+        document.documentElement.dataset.theme = watchHubTheme;
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%watch-hub.svg" />
     <title>Watch Hub</title>
   </head>
   <body>

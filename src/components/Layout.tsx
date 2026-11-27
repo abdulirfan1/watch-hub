@@ -1,45 +1,126 @@
-import { Link, Outlet } from "react-router-dom";
-import { Watch } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { ArrowUp, Moon, Sun } from "lucide-react";
+
+const themePreference = window.matchMedia("(prefers-color-scheme: dark)");
+const logo = `${import.meta.env.BASE_URL}watch-hub.svg`;
+
+function getTheme() {
+  return document.documentElement.dataset.theme ?? (themePreference.matches ? "dark" : "light");
+}
+
+function ThemeToggle() {
+  const [theme, setTheme] = useState(getTheme);
+
+  useEffect(() => {
+    function syncTheme() {
+      setTheme(getTheme());
+    }
+
+    function syncStorage(event: StorageEvent) {
+      if (event.key !== "watch-hub-theme" && event.key !== null) return;
+      if (event.newValue === "dark" || event.newValue === "light") {
+        document.documentElement.dataset.theme = event.newValue;
+      } else {
+        delete document.documentElement.dataset.theme;
+      }
+      syncTheme();
+    }
+
+    themePreference.addEventListener("change", syncTheme);
+    window.addEventListener("storage", syncStorage);
+    return () => {
+      themePreference.removeEventListener("change", syncTheme);
+      window.removeEventListener("storage", syncStorage);
+    };
+  }, []);
+
+  const next = theme === "dark" ? "light" : "dark";
+
+  function toggleTheme() {
+    document.documentElement.dataset.theme = next;
+    setTheme(next);
+    try {
+      localStorage.setItem("watch-hub-theme", next);
+    } catch {
+      // The toggle still works when storage is unavailable.
+    }
+  }
+
+  return (
+    <button type="button" className="icon-button" onClick={toggleTheme}
+      aria-label={`Switch to ${next} mode`} title={`Switch to ${next} mode`}>
+      {theme === "dark" ? <Sun size={19} aria-hidden /> : <Moon size={19} aria-hidden />}
+    </button>
+  );
+}
+
+function Wordmark() {
+  return (
+    <Link to="/" className="wordmark">
+      <img src={logo} width="36" height="36" alt="" />
+      <span>Watch Hub</span>
+    </Link>
+  );
+}
 
 export default function Layout() {
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+  const lastPath = useRef(pathname);
+  const inCatalog = pathname !== "/" && pathname !== "/search" && pathname !== "/search/";
+
+  useEffect(() => {
+    if (lastPath.current === pathname) return;
+    lastPath.current = pathname;
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+    if (navigationType !== "POP") window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, navigationType]);
+
+  function scrollToTop() {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("site-top")?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" });
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-amber-50 text-stone-900">
-      <header className="bg-green-950 border-b border-green-900">
-        <nav className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link
-            to="/"
-            className="flex items-center gap-2 font-semibold text-white hover:text-green-400 transition-colors"
-          >
-            <Watch size={20} strokeWidth={1.5} />
-            <span className="tracking-tight">Watch Hub</span>
-          </Link>
-          <div className="flex items-center gap-6 text-sm">
-            <Link
-              to="/brands"
-              className="text-green-300 hover:text-white transition-colors"
-            >
-              Brands
-            </Link>
-            <Link
-              to="/search"
-              className="text-green-300 hover:text-white transition-colors"
-            >
-              Search
-            </Link>
+    <div className="site">
+      <a href="#main-content" className="skip-link">Skip to content</a>
+      <header id="site-top" tabIndex={-1} className="site-header">
+        <nav className="shell site-nav" aria-label="Main navigation">
+          <Wordmark />
+          <div className="nav-links">
+            <NavLink to="/" end className="nav-link">Home</NavLink>
+            <NavLink to="/brands" className={`nav-link${inCatalog ? " nav-section-active" : ""}`}>Brands</NavLink>
+            <NavLink to="/search" className="nav-link">Search</NavLink>
           </div>
+          <ThemeToggle />
         </nav>
       </header>
 
-      <main className="flex-1">
-        <Outlet />
+      <main id="main-content" tabIndex={-1} className="site-main">
+        <div key={pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
 
-      <footer className="border-t border-stone-200 mt-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-stone-400">
-          <p>Watch Hub — Reference-first watch research.</p>
-          <p>
-            Outbound links go to third-party marketplaces. Watch Hub does not
-            sell watches.
+      <footer className="site-footer">
+        <div className="shell">
+          <div className="footer-main">
+            <div>
+              <Wordmark />
+              <p>Independent watch reference research.</p>
+            </div>
+            <nav aria-label="Footer navigation" className="footer-links">
+              <Link to="/brands">Browse brands</Link>
+              <Link to="/search">Search references</Link>
+            </nav>
+            <button type="button" className="back-to-top" onClick={scrollToTop}>
+              Back to top <ArrowUp size={16} aria-hidden />
+            </button>
+          </div>
+          <p className="footer-disclaimer">
+            Outbound links go to third-party marketplaces. Watch Hub does not sell watches.
           </p>
         </div>
       </footer>
