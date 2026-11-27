@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Find watch references, technical specifications, historical retail prices, and marketplace links with Watch Hub." />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      let watchHubTheme;
+      try {
+        watchHubTheme = localStorage.getItem("watch-hub-theme");
+      } catch {}
+      if (watchHubTheme === "light" || watchHubTheme === "dark") {
+        document.documentElement.dataset.theme = watchHubTheme;
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/watch-hub/watch-hub.svg" />
+    <title>Watch Hub</title>
+    <script type="module" crossorigin src="/watch-hub/assets/index-Bw9PR5Po.js"></script>
+    <link rel="stylesheet" crossorigin href="/watch-hub/assets/index-Bh42SgLg.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
