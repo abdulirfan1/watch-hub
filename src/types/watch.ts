@@ -1,3 +1,5 @@
+import type { CatalogPhoto, PublishedWatchImage } from "./watchImage";
+
 /** Verification metadata — internal only, not rendered in UI */
 export type VerificationStatus =
   | "unverified"
@@ -56,7 +58,8 @@ export interface Watch extends WatchSpecs {
 
   // Classification
   tags: string[];
-  imageUrl: string | null;
+  imageUrl: string | null; // legacy catalog field
+  images?: PublishedWatchImage[];
   notes: string | null;
 
   // Variant linkage
@@ -91,7 +94,7 @@ export type WatchSummary = Pick<
   | "imageUrl"
   | "isVariant"
   | "parentReferenceSlug"
->;
+> & { photo?: CatalogPhoto };
 
 /** Brand index entry returned by getBrands() */
 export interface BrandIndexEntry {

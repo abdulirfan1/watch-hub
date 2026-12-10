@@ -4,15 +4,7 @@ import { SearchBar } from "../components/SearchBar";
 import { WatchCard } from "../components/WatchCard";
 import { watchSummaries, getBrands, getByTag, searchWatches } from "../data";
 import heroArtwork from "../assets/watch-movement.webp";
-
-const FEATURED_IDS = [
-  "rolex-submariner-116610ln",
-  "omega-speedmaster-professional-31130423001005",
-  "grand-seiko-sbga211",
-  "rolex-gmt-master-ii-116710blnr",
-  "tudor-black-bay-58-79030n",
-  "grand-seiko-slgh005",
-];
+import { FEATURED_IDS } from "../data/featured";
 
 const featuredWatches = FEATURED_IDS
   .map((id) => watchSummaries.find((watch) => watch.id === id))

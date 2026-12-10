@@ -3,10 +3,11 @@ import type { Watch, WatchSummary } from "../types";
 /**
  * Merges a base Watch with variant-specific overrides.
  * Variants should only specify fields that meaningfully differ from the base.
- * Everything else is inherited from the base entry unchanged.
+ * Photographs are attached to the variant only with explicit approval.
  */
 export function resolveWatch(base: Watch, overrides: Partial<Watch>): Watch {
-  return { ...base, ...overrides };
+  const { images: _images, ...shared } = base;
+  return { ...shared, ...overrides };
 }
 
 /**
@@ -31,6 +32,7 @@ export function toWatchSummary(watch: Watch): WatchSummary {
     dialColor: watch.dialColor,
     tags: watch.tags,
     imageUrl: watch.imageUrl,
+    photo: watch.images?.[0],
     isVariant: watch.isVariant,
     parentReferenceSlug: watch.parentReferenceSlug,
   };

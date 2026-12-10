@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Image review · Watch Hub</title>
+  <link rel="stylesheet" href="/review.css">
+  <script type="module" src="/review.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <span class="wordmark">Watch Hub</span>
+    <h1>Image review</h1>
+  </header>
+  <!-- Flickr API notice -->
+  <div class="workspace">
+    <aside>
+      <label for="query">Find a reference</label>
+      <input id="query" type="search" placeholder="Brand, model, or reference" autocomplete="off">
+      <label for="brand-filter">Brand</label>
+      <select id="brand-filter"></select>
+      <label for="family-filter">Model family</label>
+      <select id="family-filter"></select>
+      <div id="brand-progress" class="hint"></div>
+      <label for="references">Catalog references</label>
+      <select id="references" size="12" aria-describedby="reference-count"></select>
+      <p id="reference-count" class="hint"></p>
+    </aside>
+    <main>
+      <div class="review-mode" role="group" aria-label="Review view">
+        <button id="show-photos" type="button" aria-pressed="true">Photographs</button>
+        <button id="show-references" type="button" aria-pressed="false">Catalog references</button>
+      </div>
+      <section id="photo-queue" aria-labelledby="photo-queue-title">
+        <div class="queue-header">
+          <h2 id="photo-queue-title">Recommended for Approval</h2>
+          <label>Queue <select id="photo-filter">
+            <option value="recommended">Recommended for Approval</option>
+            <option value="evidence">Needs evidence</option>
+            <option value="deprioritized">Deprioritized</option>
+            <option value="all">All source photographs</option>
+          </select></label>
+        </div>
+        <p id="photo-summary" class="hint" aria-live="polite"></p>
+        <div id="photo-results"></div>
+        <button id="more-photos" type="button" hidden>Show more photographs</button>
+      </section>
+      <p id="message" role="status" aria-live="polite"></p>
+      <section aria-labelledby="watch-title" id="reference" hidden>
+        <div class="watch-header">
+          <div>
+            <p id="brand" class="kicker"></p>
+            <h2 id="watch-title"></h2>
+            <p id="reference-number"></p>
+          </div>
+          <button id="show-manual" type="button" aria-controls="manual" aria-expanded="false">Add photo</button>
+        </div>
+        <dl id="specifications" class="specs"></dl>
+        <p id="watch-notes" class="hint"></p>
+      </section>
+      <section id="manual" aria-labelledby="manual-title" hidden>
+        <h2 id="manual-title">Supply a photograph</h2>
+        <form id="manual-form">
+          <div class="fields">
+            <label>Photograph <input type="file" name="file" accept="image/jpeg,image/png,image/webp" required></label>
+            <label>Title <input name="title" required maxlength="300"></label>
+            <label>Photographer or rights holder <input name="creator" required maxlength="300"></label>
+            <label>Original source page <input type="url" name="sourcePage" placeholder="https://" required></label>
+            <label>Original image URL <input type="url" name="originalUrl" placeholder="https://" required></label>
+            <label>Original rights evidence URL <input type="url" name="licenseEvidenceUrl" placeholder="https://" required></label>
+            <label>License URL <input type="url" name="licenseUrl" placeholder="https://" required></label>
+            <label>Attribution notices <textarea name="notices" rows="3" maxlength="4000"></textarea></label>
+          </div>
+          <details>
+            <summary>Custom or written permission</summary>
+            <p class="hint">For a custom grant, enter the exact terms and required credit under Attribution notices.</p>
+            <div class="fields">
+              <label>Permission name <input name="licenseName" maxlength="150"></label>
+              <label>Version, if specified <input name="licenseVersion" maxlength="80"></label>
+              <label>Permitted modifications
+                <select name="modificationPermission">
+                  <option value="">Select permission</option>
+                  <option value="allowed">Resizing and format changes</option>
+                  <option value="resize-only">Resizing in the original format</option>
+                  <option value="none">Original file only</option>
+                </select>
+              </label>
+              <label>Permission expiration <input type="date" name="expiresOn"></label>
+              <div class="checks">
+                <label><input type="checkbox" name="representativeUse"> Written grant permits labeled same-family use</label>
+                <label><input type="checkbox" name="commercialUse"> Commercial use permitted</label>
+                <label><input type="checkbox" name="shareAlike"> ShareAlike required</label>
+              </div>
+            </div>
+          </details>
+          <label class="check"><input name="confirmRights" type="checkbox" required> I verified the source terms allow publication on Watch Hub.</label>
+          <button type="submit">Add to review queue</button>
+          <p class="form-message" role="status"></p>
+        </form>
+      </section>
+      <section id="review" aria-labelledby="queue-title" hidden>
+        <div class="queue-header">
+          <h2 id="queue-title">Candidates</h2>
+          <label>Show <select id="status-filter">
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="incorrect">Incorrect match</option>
+            <option value="all">All</option>
+          </select></label>
+        </div>
+        <div class="queue-controls">
+          <label>Classification <select id="match-filter">
+            <option value="all">All matches</option>
+            <option value="exact-reference">Exact reference</option>
+            <option value="model-family">Representative</option>
+            <option value="unverified">Unverified</option>
+          </select></label>
+          <label>License <select id="license-filter"></select></label>
+          <label>Sort <select id="sort-filter">
+            <option value="quality">Match quality</option>
+            <option value="score">Evidence score</option>
+            <option value="title">Title</option>
+          </select></label>
+        </div>
+        <p class="hint shortcut-help"><kbd>J</kbd> / <kbd>K</kbd> candidates · <kbd>[</kbd> / <kbd>]</kbd> references · <kbd>A</kbd> review approval · <kbd>R</kbd> reject</p>
+        <div id="candidates"></div>
+        <button id="more-candidates" type="button" hidden>Show more candidates</button>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,13 +1,12 @@
 import Fuse from "fuse.js";
-import type { Watch, WatchSummary, BrandIndexEntry } from "../types";
-import { watches } from "./watches";
+import type { WatchSummary, BrandIndexEntry } from "../types";
+import rows from "virtual:watch-index";
+import { unpackIndex } from "./catalog-index";
 import { normalizeQuery } from "../utils/searchUtils";
-import { toWatchSummary } from "../utils/watchUtils";
 
-export { watches };
-
-/** Derived once at module load — do not re-derive in components */
-export const watchSummaries: WatchSummary[] = watches.map(toWatchSummary);
+const summaries = rows.map(unpackIndex);
+export const watchSummaries = summaries;
+const releaseYears = new Map(summaries.map(({ id, releaseYear }) => [id, releaseYear]));
 
 const fuseIndex = new Fuse(watchSummaries, {
   keys: [
@@ -45,7 +44,7 @@ for (const watch of watchSummaries) {
 export function getBrands(): BrandIndexEntry[] {
   const map = new Map<string, BrandIndexEntry>();
 
-  for (const w of watches) {
+  for (const w of watchSummaries) {
     const existing = map.get(w.brandSlug);
     if (existing) {
       existing.count += 1;
@@ -77,15 +76,6 @@ export function getByBrandSlug(slug: string): WatchSummary[] {
 }
 
 /**
- * Extracts the first 4-digit year from a releaseMSRP string, or null.
- */
-function extractReleaseYear(releaseMSRP: string | null): number | null {
-  if (!releaseMSRP) return null;
-  const match = releaseMSRP.match(/\b(\d{4})\b/);
-  return match ? parseInt(match[1], 10) : null;
-}
-
-/**
  * All WatchSummary entries for a model family.
  * Base references first (isVariant: false), then variants.
  * Within each group: sort by extracted release year ascending, then by reference string.
@@ -102,14 +92,9 @@ export function getByModelSlug(
   const variants = entries.filter((w) => w.isVariant);
 
   const sortGroup = (group: WatchSummary[]): WatchSummary[] => {
-    // We need the full watch to access releaseMSRP for year extraction
     return group.sort((a, b) => {
-      // Non-null assertion safe: we know every summary has a corresponding full watch
-      // because watchSummaries is derived from watches via toWatchSummary
-      const watchA = watches.find((w) => w.id === a.id)!;
-      const watchB = watches.find((w) => w.id === b.id)!;
-      const yearA = extractReleaseYear(watchA.releaseMSRP);
-      const yearB = extractReleaseYear(watchB.releaseMSRP);
+      const yearA = releaseYears.get(a.id) ?? null;
+      const yearB = releaseYears.get(b.id) ?? null;
 
       if (yearA !== null && yearB !== null) return yearA - yearB;
       if (yearA !== null) return -1;
@@ -119,25 +104,6 @@ export function getByModelSlug(
   };
 
   return [...sortGroup(bases), ...sortGroup(variants)];
-}
-
-/**
- * Returns the full Watch for the given slugs, or null.
- */
-export function getByReference(
-  brandSlug: string,
-  modelSlug: string,
-  refSlug: string
-): Watch | null {
-  return (
-    watches.find(
-      (w) =>
-        w.brandSlug === brandSlug &&
-        w.modelSlug === modelSlug &&
-        w.referenceSlug === refSlug &&
-        !w.isVariant
-    ) ?? null
-  );
 }
 
 /**

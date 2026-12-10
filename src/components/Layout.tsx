@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { ArrowUp, Moon, Sun } from "lucide-react";
@@ -68,7 +69,7 @@ export default function Layout() {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
   const lastPath = useRef(pathname);
-  const inCatalog = pathname !== "/" && pathname !== "/search" && pathname !== "/search/";
+  const inCatalog = pathname !== "/" && pathname !== "/search" && pathname !== "/search/" && !/^\/contribute-photos\/?$/.test(pathname);
 
   useEffect(() => {
     if (lastPath.current === pathname) return;
@@ -100,7 +101,7 @@ export default function Layout() {
 
       <main id="main-content" tabIndex={-1} className="site-main">
         <div key={pathname} className="page-enter">
-          <Outlet />
+          <Suspense fallback={<p className="shell interior" role="status">Loading catalog…</p>}><Outlet /></Suspense>
         </div>
       </main>
 
@@ -114,6 +115,7 @@ export default function Layout() {
             <nav aria-label="Footer navigation" className="footer-links">
               <Link to="/brands">Browse brands</Link>
               <Link to="/search">Search references</Link>
+              <Link to="/contribute-photos">Contribute photos</Link>
             </nav>
             <button type="button" className="back-to-top" onClick={scrollToTop}>
               Back to top <ArrowUp size={16} aria-hidden />

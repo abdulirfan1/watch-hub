@@ -1,12 +1,15 @@
+import { lazy } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
-import SearchPage from "./pages/SearchPage";
-import BrandsPage from "./pages/BrandsPage";
-import BrandPage from "./pages/BrandPage";
-import ModelPage from "./pages/ModelPage";
-import WatchDetailPage from "./pages/WatchDetailPage";
 import { NotFound } from "./components/NotFound";
+
+const ContributePhotosPage = lazy(() => import("./pages/ContributePhotosPage"));
+const SearchPage = lazy(() => import("./pages/SearchPage"));
+const BrandsPage = lazy(() => import("./pages/BrandsPage"));
+const BrandPage = lazy(() => import("./pages/BrandPage"));
+const ModelPage = lazy(() => import("./pages/ModelPage"));
+const WatchDetailPage = lazy(() => import("./pages/WatchDetailPage"));
 
 export default function App() {
   return (
@@ -14,6 +17,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<HomePage />} />
+          <Route path="contribute-photos" element={<ContributePhotosPage />} />
           <Route path="search" element={<SearchPage />} />
           <Route path="brands" element={<BrandsPage />} />
           <Route path=":brandSlug" element={<BrandPage />} />
