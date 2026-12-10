@@ -1,0 +1,1 @@
+import{v as e}from"./index-D1R9uYpj.js";var t=e();function n({title:e,subtitle:n}){return(0,t.jsxs)(`header`,{className:`page-header`,children:[(0,t.jsx)(`h1`,{children:e}),n&&(0,t.jsx)(`p`,{children:n})]})}export{n as t};
